@@ -1,0 +1,46 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+// [Step 5] OAuth 完成後，Shopify 套件會把 Session 存進此表（含 accessToken、scope、過期時間等）。
+// PrismaSessionStorage 會讀寫此表，authenticate.admin(request) 依 cookie/session 取回對應的 Session。
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+// [Step 5] Webhook 事件持久化：收到 Shopify 的 webhook 時可寫入 shop、topic、payload（JSON 字串）。
+// 本專案在 webhooks.products.update 中寫入，供日後查詢或重試。
+model WebhookEvent {
+  id        String   @id @default(cuid())
+  shop      String
+  topic     String
+  payload   String   // JSON string
+  createdAt DateTime @default(now())
+}
